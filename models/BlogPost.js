@@ -51,6 +51,11 @@ const BlogPostSchema = new Schema(
             type: String,
             default: "",
         },
+        imageAlt: {
+            type: String,
+            default: "",
+            trim: true,
+        },
 
         /* ---- Meta / display ---- */
         readTime: { type: String, default: "" }, // "8 min read" — auto-computed if blank
@@ -66,6 +71,17 @@ const BlogPostSchema = new Schema(
         /* ---- Publishing ---- */
         isPublished: { type: Boolean, default: true },
         author: { type: String, default: "JJC Systems" },
+
+        /* ---- Optional FAQs (auto-generates FAQPage JSON-LD schema) ---- */
+        faqs: {
+            type: [
+                {
+                    question: { type: String, trim: true },
+                    answer: { type: String, trim: true },
+                },
+            ],
+            default: [],
+        },
 
         /* ---- SEO (standardized across all page types) ---- */
         seo: { type: seoSchema, default: () => ({}) },

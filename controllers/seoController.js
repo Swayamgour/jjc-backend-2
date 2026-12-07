@@ -10,6 +10,7 @@ const Guide = require("../models/Guide");
 const Checklist = require("../models/Checklist");
 const Whitepaper = require("../models/Whitepaper");
 const HomePage = require("../models/HomePage");
+const Page = require("../models/Page");
 
 // Every content type in the site shares the same dynamic SEO fields
 // (metaTitle, metaDescription, keywords, canonicalUrl, ogImage) via
@@ -61,7 +62,10 @@ exports.getPageSEO = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid page type" });
     }
 
-    const doc = await Model.findOne({ slug }).select("seo title");
+    let doc = await Model.findOne({ slug }).select("seo title");
+    if (!doc && ["service", "platform", "industry"].includes(pageType)) {
+      doc = await Page.findOne({ type: pageType, slug }).select("seo title");
+    }
     if (!doc) {
       return res.status(404).json({ success: false, message: "Page not found" });
     }
@@ -69,7 +73,7 @@ exports.getPageSEO = async (req, res) => {
     res.json({
       success: true,
       data: {
-        metaTitle: doc.seo?.metaTitle || `${doc.title} | JJC Systems`,
+        metaTitle: doc.seo?.metaTitle || doc.title || "JJC Systems",
         metaDescription: doc.seo?.metaDescription || "",
         keywords: doc.seo?.keywords || [],
         canonicalUrl: doc.seo?.canonicalUrl || "",
@@ -131,38 +135,56 @@ exports.updatePageSEO = async (req, res) => {
 exports.getSitemapData = async (req, res) => {
   try {
     const [
+      unifiedPages,
       services,
       platforms,
       solutions,
       industries,
       resources,
       caseStudies,
+      caseStudyStories,
       blogPosts,
       guides,
       checklists,
       whitepapers,
     ] = await Promise.all([
+      Page.find({ isPublished: true }).select("type slug updatedAt"),
       Service.find({ isPublished: true }).select("slug updatedAt"),
       Platform.find({ isPublished: true }).select("slug updatedAt"),
       Solution.find({ isPublished: true }).select("slug updatedAt"),
       Industry.find({ isPublished: true }).select("slug updatedAt"),
       Resource.find({ isPublished: true }).select("slug updatedAt category topicCluster"),
       CaseStudy.find({ status: "published" }).select("slug updatedAt"),
+      CaseStudyStory.find({ status: "published" }).select("slug updatedAt"),
       BlogPost.find({ isPublished: true }).select("slug updatedAt"),
       Guide.find({ isPublished: true }).select("slug updatedAt"),
       Checklist.find({ isPublished: true }).select("slug updatedAt"),
       Whitepaper.find({ isPublished: true }).select("slug updatedAt"),
     ]);
 
+    // Merge unified Page records with any legacy collection records (deduped by slug)
+    const mergeBySlug = (primary, secondary) => {
+      const map = new Map();
+      [...secondary, ...primary].forEach((item) => {
+        if (item?.slug) map.set(item.slug, item);
+      });
+      return Array.from(map.values());
+    };
+
+    const pageServices = unifiedPages.filter((p) => p.type === "service");
+    const pagePlatforms = unifiedPages.filter((p) => p.type === "platform");
+    const pageIndustries = unifiedPages.filter((p) => p.type === "industry");
+
     res.json({
       success: true,
       data: {
-        services,
-        platforms,
+        services: mergeBySlug(pageServices, services),
+        platforms: mergeBySlug(pagePlatforms, platforms),
         solutions,
-        industries,
+        industries: mergeBySlug(pageIndustries, industries),
         resources,
         caseStudies,
+        caseStudyStories,
         blogPosts,
         guides,
         checklists,

@@ -1,4 +1,4 @@
-export const PLATFORM_LABELS = {
+const PLATFORM_LABELS = {
   "business-central": "Dynamics 365 Business Central",
   "d365-sales": "Dynamics 365 Sales",
   azure: "Azure",
@@ -9,7 +9,7 @@ export const PLATFORM_LABELS = {
   sharepoint: "SharePoint",
 };
 
-export const SERVICE_LABELS = {
+const SERVICE_LABELS = {
   "strategy-transformation": "Strategy & Transformation",
   "managed-it-security": "Managed IT & Security",
   "business-applications": "Business Applications",
@@ -18,7 +18,7 @@ export const SERVICE_LABELS = {
   talent: "Talent",
 };
 
-export const INDUSTRY_LABELS = {
+const INDUSTRY_LABELS = {
   healthcare: "Healthcare",
   legal: "Legal",
   "financial-services": "Financial Services",
@@ -30,4 +30,10 @@ export const INDUSTRY_LABELS = {
   "professional-services": "Professional Services",
   "small-mid-market": "Small & Mid-Market",
   "nonprofits-associations": "Nonprofits & Associations",
+};
+
+module.exports = {
+  PLATFORM_LABELS,
+  SERVICE_LABELS,
+  INDUSTRY_LABELS,
 };

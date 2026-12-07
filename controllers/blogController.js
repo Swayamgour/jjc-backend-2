@@ -2,6 +2,59 @@ const asyncHandler = require("express-async-handler");
 const BlogPost = require("../models/BlogPost.js");
 const { PLATFORM_LABELS, SERVICE_LABELS, INDUSTRY_LABELS } = require("../utils/blogLabels.js");
 
+/* Safely parse JSON strings coming from multipart FormData */
+const parseBlogJsonFields = (body, data) => {
+	["ctaPrimary", "ctaSecondary", "breadcrumb", "takeaways", "seo", "faqs"].forEach((field) => {
+		if (body[field] !== undefined) {
+			if (typeof body[field] === "string") {
+				try {
+					data[field] = JSON.parse(body[field]);
+				} catch {
+					const err = new Error(`Invalid JSON in ${field}`);
+					err.statusCode = 400;
+					throw err;
+				}
+			} else {
+				data[field] = body[field];
+			}
+		}
+	});
+};
+
+/* Fire-and-forget Next.js ISR revalidation + IndexNow ping on blog publish/update/delete */
+const notifySearchAndRevalidate = (slug, isPublished = true) => {
+	const revalidateUrl = process.env.NEXT_REVALIDATE_URL;
+	const secret = process.env.REVALIDATE_SECRET;
+	const siteUrl = (process.env.SITE_URL || "https://www.jjcsystems.com").replace(/\/+$/, "");
+
+	if (revalidateUrl && secret && typeof fetch === "function") {
+		const paths = ["/sitemap.xml", "/blog", "/rss.xml", "/llms.txt"];
+		if (slug) paths.push(`/blog/${slug}`);
+		fetch(`${revalidateUrl}?secret=${encodeURIComponent(secret)}`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ paths }),
+			signal: AbortSignal.timeout(4000),
+		}).catch((err) => console.warn("Next revalidate webhook failed:", err.message));
+	}
+
+	const indexNowKey = process.env.INDEXNOW_KEY;
+	if (indexNowKey && isPublished && slug && typeof fetch === "function") {
+		const host = new URL(siteUrl).host;
+		fetch("https://api.indexnow.org/indexnow", {
+			method: "POST",
+			headers: { "Content-Type": "application/json; charset=utf-8" },
+			body: JSON.stringify({
+				host,
+				key: indexNowKey,
+				keyLocation: `${siteUrl}/${indexNowKey}.txt`,
+				urlList: [`${siteUrl}/blog/${slug}`, `${siteUrl}/blog`],
+			}),
+			signal: AbortSignal.timeout(4000),
+		}).catch((err) => console.warn("IndexNow ping failed:", err.message));
+	}
+};
+
 /* Builds the response shape the frontend Hero/Card components expect */
 const shapePost = (postDoc) => {
 	const post = postDoc.toObject();
@@ -133,30 +186,11 @@ const createPost = asyncHandler(async (req, res) => {
 		...req.body,
 	};
 
-	// Parse JSON fields coming from FormData
-	if (req.body.ctaPrimary) {
-		data.ctaPrimary = JSON.parse(req.body.ctaPrimary);
-	}
-
-	if (req.body.ctaSecondary) {
-		data.ctaSecondary = JSON.parse(req.body.ctaSecondary);
-	}
-
-	if (req.body.breadcrumb) {
-		data.breadcrumb = JSON.parse(req.body.breadcrumb);
-	}
-
-	if (req.body.takeaways) {
-		data.takeaways = JSON.parse(req.body.takeaways);
-	}
-
-	if (req.body.seo) {
-		data.seo = JSON.parse(req.body.seo);
-	}
+	parseBlogJsonFields(req.body, data);
 
 	// Convert boolean
 	if (req.body.isPublished !== undefined) {
-		data.isPublished = req.body.isPublished === "true";
+		data.isPublished = req.body.isPublished === "true" || req.body.isPublished === true;
 	}
 
 	// Feature image
@@ -165,6 +199,8 @@ const createPost = asyncHandler(async (req, res) => {
 	}
 
 	const post = await BlogPost.create(data);
+
+	notifySearchAndRevalidate(post.slug, post.isPublished);
 
 	res.status(201).json({
 		success: true,
@@ -179,30 +215,11 @@ const updatePost = asyncHandler(async (req, res) => {
 		...req.body,
 	};
 
-	// Parse JSON fields coming from FormData
-	if (req.body.ctaPrimary) {
-		data.ctaPrimary = JSON.parse(req.body.ctaPrimary);
-	}
-
-	if (req.body.ctaSecondary) {
-		data.ctaSecondary = JSON.parse(req.body.ctaSecondary);
-	}
-
-	if (req.body.breadcrumb) {
-		data.breadcrumb = JSON.parse(req.body.breadcrumb);
-	}
-
-	if (req.body.takeaways) {
-		data.takeaways = JSON.parse(req.body.takeaways);
-	}
-
-	if (req.body.seo) {
-		data.seo = JSON.parse(req.body.seo);
-	}
+	parseBlogJsonFields(req.body, data);
 
 	// Convert boolean
 	if (req.body.isPublished !== undefined) {
-		data.isPublished = req.body.isPublished === "true";
+		data.isPublished = req.body.isPublished === "true" || req.body.isPublished === true;
 	}
 
 	// New feature image
@@ -226,6 +243,8 @@ const updatePost = asyncHandler(async (req, res) => {
 		});
 	}
 
+	notifySearchAndRevalidate(post.slug, post.isPublished);
+
 	res.status(200).json({
 		success: true,
 		data: post,
@@ -240,6 +259,7 @@ const deletePost = asyncHandler(async (req, res) => {
 		res.status(404);
 		throw new Error("Post not found");
 	}
+	notifySearchAndRevalidate(post.slug, false);
 	res.status(200).json({ success: true, message: "Post deleted" });
 });
 
