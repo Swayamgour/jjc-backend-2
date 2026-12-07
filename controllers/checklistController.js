@@ -136,7 +136,7 @@ const getChecklistBySlug = asyncHandler(async (req, res) => {
     related = checklist.relatedChecklists.map((r) => ({
       title: r.titleOverride || r.checklist?.title,
       description: r.descriptionOverride || r.checklist?.description,
-      link: r.linkOverride || `/checklists/${r.checklist?.slug}`,
+      link: r.linkOverride || `/resources/checklists/${r.checklist?.slug}`,
       platform: r.checklist?.platform,
       industry: r.checklist?.industry,
       icon: r.checklist?.icon,
@@ -154,7 +154,7 @@ const getChecklistBySlug = asyncHandler(async (req, res) => {
       .limit(3);
     related = relatedDocs.map((r) => ({
       ...r.toObject(),
-      link: `/checklists/${r.slug}`,
+      link: `/resources/checklists/${r.slug}`,
       totalChecks: (r.sections || []).reduce((s, sec) => s + (sec.items?.length || 0), 0),
     }));
   }

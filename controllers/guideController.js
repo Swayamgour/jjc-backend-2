@@ -105,7 +105,7 @@ const getGuideBySlug = asyncHandler(async (req, res) => {
     related = guide.relatedGuides.map((r) => ({
       title: r.titleOverride || r.guide?.title,
       description: r.descriptionOverride || r.guide?.description,
-      link: r.linkOverride || `/guides/${r.guide?.slug}`,
+      link: r.linkOverride || `/resources/guide/${r.guide?.slug}`,
       platform: r.guide?.platform,
       industry: r.guide?.industry,
       level: r.guide?.level,

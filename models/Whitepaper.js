@@ -111,7 +111,7 @@ const WhitepaperSchema = new Schema(
     ctaHeading: { type: String, default: "Recognise the situation?" },
     ctaText: { type: String, default: "" },
     ctaBandPrimary: { type: CtaSchema, default: () => ({ text: "Discuss this paper", link: "/contact" }) },
-    ctaBandSecondary: { type: CtaSchema, default: () => ({ text: "Run the related checklist", link: "/checklists" }) },
+    ctaBandSecondary: { type: CtaSchema, default: () => ({ text: "Run the related checklist", link: "/resources/checklists" }) },
 
     /* Related */
     relatedWhitepapers: { type: [RelatedWhitepaperOverrideSchema], default: [] },

@@ -119,7 +119,7 @@ const ChecklistSchema = new Schema(
         ctaHeading: { type: String, default: "Want a second opinion on your score?" },
         ctaText: { type: String, default: "" },
         ctaBandPrimary: { type: CtaSchema, default: () => ({ text: "Talk through your result", link: "/contact" }) },
-        ctaBandSecondary: { type: CtaSchema, default: () => ({ text: "Read the related guides", link: "/guides" }) },
+        ctaBandSecondary: { type: CtaSchema, default: () => ({ text: "Read the related guides", link: "/resources/guides" }) },
 
         /* Related */
         relatedChecklists: { type: [RelatedChecklistOverrideSchema], default: [] },
